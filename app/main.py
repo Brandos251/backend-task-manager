@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from routers import tasks, projects, users, comments
+from app.routers import tasks, projects, users, comments
 
 app = FastAPI()
 
