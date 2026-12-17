@@ -2,8 +2,9 @@ from logging.config import fileConfig
 
 from alembic import context
 
-from database import engine
-from models import Base
+from app.db.session import engine
+from app.db.base import Base
+import app.models  # для регистрации ORM-моделей в Base.metadata
 
 
 config = context.config
