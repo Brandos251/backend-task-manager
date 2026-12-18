@@ -7,8 +7,7 @@ def get_users(session: Session):
     stmt = select(User).order_by(User.id)
 
     return session.scalars(stmt).all()
-
-    
+   
 def get_user(session: Session, user_id: int):
     return session.get(User, user_id)
  
@@ -31,3 +30,9 @@ def update_user(session: Session, user: User, update_data: dict):
 def delete_user(session: Session, user: User):
     session.delete(user)
     session.commit()
+
+def get_user_by_email(session: Session, email: str):
+    stmt = select(User).where(User.email == email)
+
+    return session.scalar(stmt)
+

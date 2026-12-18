@@ -3,8 +3,12 @@ from sqlalchemy.orm import Session
 
 from app.models import Project
 
-def get_projects(session: Session, is_archived: bool | None = None):
-    stmt = select(Project).order_by(Project.id)
+def get_projects(session: Session, owner_id: int, is_archived: bool | None = None):
+    stmt = (
+        select(Project)
+        .where(Project.owner_id == owner_id)
+        .order_by(Project.id)
+        )
     
     if is_archived is not None:
         stmt = stmt.where(Project.is_archived == is_archived)

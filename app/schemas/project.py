@@ -2,7 +2,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=1, max_length=150)
-    owner_id: int = Field(gt=0)
     is_archived: bool = False
 
 class ProjectResponse(BaseModel):
@@ -15,7 +14,6 @@ class ProjectResponse(BaseModel):
 
 class ProjectUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=150)
-    owner_id: int | None = Field(default=None, gt=0)
     is_archived: bool | None = None
 
     

@@ -25,6 +25,11 @@ class User(Base):
         unique=True,
     )
 
+    password_hash: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True
+    )
+
     new_age: Mapped[int | None] = mapped_column(
         Integer
     )

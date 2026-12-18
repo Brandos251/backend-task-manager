@@ -1,10 +1,15 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Task
+from app.models import Task, Project
 
-def get_tasks(session: Session):
-    stmt = select(Task).order_by(Task.id)
+def get_tasks(session: Session, owner_id: int):
+    stmt = (
+        select(Task)
+        .join(Project)
+        .where(Project.owner_id == owner_id)
+        .order_by(Task.id)
+    )
 
     return session.scalars(stmt).all()
 
