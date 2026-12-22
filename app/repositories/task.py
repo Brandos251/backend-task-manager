@@ -1,9 +1,11 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models import Task, Project
 
-def get_tasks(session: Session, owner_id: int):
+
+async def get_tasks(session: AsyncSession, owner_id: int):
     stmt = (
         select(Task)
         .join(Project)
@@ -11,28 +13,39 @@ def get_tasks(session: Session, owner_id: int):
         .order_by(Task.id)
     )
 
-    return session.scalars(stmt).all()
+    result = await session.scalars(stmt)
 
-def get_task(session: Session, task_id: int):
-    return session.get(Task, task_id)
+    return result.all()
 
-def create_task(session: Session, task: Task):
+async def get_task(session: AsyncSession, task_id: int):
+    return await session.get(Task, task_id)
+
+async def get_task_with_comments(session: AsyncSession, task_id: int):
+    stmt = (
+        select(Task)
+        .options(selectinload(Task.comments))
+        .where(Task.id == task_id)
+    )
+
+    return await session.scalar(stmt)
+
+async def create_task(session: AsyncSession, task: Task):
     session.add(task)
-    session.commit()
-    session.refresh(task)
+
+    await session.commit()
+    await session.refresh(task)
 
     return task
 
-def update_task(session: Session, task: Task, update_data: dict):
+async def update_task(session: AsyncSession, task: Task, update_data: dict):
     for field, value in update_data.items():
         setattr(task, field, value)
 
-    session.commit()
-    session.refresh(task)
+    await session.commit()
+    await session.refresh(task)
 
     return task
 
-def delete_task(session: Session, task: Task):
-    session.delete(task)
-    session.commit()
-
+async def delete_task(session: AsyncSession, task: Task):
+    await session.delete(task)
+    await session.commit()

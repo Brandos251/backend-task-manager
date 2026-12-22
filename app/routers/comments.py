@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
 from app.schemas.comment import CommentResponse, CommentCreate, CommentUpdate
@@ -9,11 +9,13 @@ from app.services import comment as comment_service
 from app.models import User
 from app.dependencies.auth import get_current_user
 
+
 router = APIRouter(prefix='/db/tasks', tags=['comments'])
 
+
 @router.get('/{task_id}/comments', response_model=list[CommentResponse])
-def get_task_comments(task_id: int, session: Session = Depends(get_session), current_user: User = Depends(get_current_user)):
-    comments = comment_service.get_task_comments(session, task_id, current_user.id)
+async def get_task_comments(task_id: int, session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)):
+    comments = await comment_service.get_task_comments(session, task_id, current_user.id)
 
     if comments is None:
         raise HTTPException(
@@ -24,16 +26,16 @@ def get_task_comments(task_id: int, session: Session = Depends(get_session), cur
     return comments
 
 @router.get('/{task_id}/comments/{comment_id}', response_model=CommentResponse)
-def get_comment_task(task_id: int, comment_id: int, session: Session = Depends(get_session), current_user: User = Depends(get_current_user)):
-    comment, error = comment_service.get_comment(session, task_id, comment_id, current_user.id)
+async def get_comment_task(task_id: int, comment_id: int, session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)):
+    comment, error = await comment_service.get_comment(session, task_id, comment_id, current_user.id)
 
-    if error == "task_not_found":
+    if error == 'task_not_found':
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail='Задача не найдена'
         )
 
-    if error == "comment_not_found":
+    if error == 'comment_not_found':
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail='Комментарий для этой задачи не найден'
@@ -42,9 +44,9 @@ def get_comment_task(task_id: int, comment_id: int, session: Session = Depends(g
     return comment
 
 @router.post('/{task_id}/comments', status_code=status.HTTP_201_CREATED, response_model=CommentResponse)
-def create_comment_task(task_id: int, comment_data: CommentCreate, session: Session = Depends(get_session), current_user: User = Depends(get_current_user)):
+async def create_comment_task(task_id: int, comment_data: CommentCreate, session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)):
     try:
-        comment = comment_service.create_comment(session, task_id, current_user.id, comment_data)
+        comment = await comment_service.create_comment(session, task_id, current_user.id, comment_data)
 
         if comment is None:
             raise HTTPException(
@@ -53,55 +55,54 @@ def create_comment_task(task_id: int, comment_data: CommentCreate, session: Sess
             )
 
         return comment
-
     except IntegrityError:
-        session.rollback()
+        await session.rollback()
+
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail='Во время обработки операции в БД произошла ошибка'
         )
 
 @router.patch('/{task_id}/comments/{comment_id}', response_model=CommentResponse)
-def update_comment_task(task_id: int, comment_id: int, comment_data: CommentUpdate, session: Session = Depends(get_session), current_user: User = Depends(get_current_user)):
+async def update_comment_task(task_id: int, comment_id: int, comment_data: CommentUpdate, session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)):
     try:
-        comment, error = comment_service.update_comment_task(session, task_id, comment_id, current_user.id, comment_data)
+        comment, error = await comment_service.update_comment_task(session, task_id, comment_id, current_user.id, comment_data)
 
-        if error == "task_not_found":
+        if error == 'task_not_found':
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail='Задача не найдена'
             )
 
-        if error == "comment_not_found":
+        if error == 'comment_not_found':
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail='Комментарий для этой задачи не найден'
             )
 
         return comment
-
     except IntegrityError:
-        session.rollback()
+        await session.rollback()
+
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail='Во время обработки операции в БД произошла ошибка'
         )
 
 @router.delete('/{task_id}/comments/{comment_id}')
-def delete_comment_task(task_id: int, comment_id: int, session: Session = Depends(get_session), current_user: User = Depends(get_current_user)):
-    _, error = comment_service.delete_comment_task(session, task_id, comment_id, current_user.id)
+async def delete_comment_task(task_id: int, comment_id: int, session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)):
+    _, error = await comment_service.delete_comment_task(session, task_id, comment_id, current_user.id)
 
-    if error == "task_not_found":
+    if error == 'task_not_found':
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail='Задача не найдена'
         )
 
-    if error == "comment_not_found":
+    if error == 'comment_not_found':
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail='Комментарий для этой задачи не найден'
         )
 
     return {'message': 'Comment has been deleted'}
-    

@@ -1,8 +1,7 @@
 import os
-
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 load_dotenv()
 
@@ -15,9 +14,11 @@ database_url = (
     f'{os.getenv('DB_NAME')}'
 )
 
-engine = create_engine(database_url)
+engine = create_async_engine(database_url)
 
-def get_session():
-    with Session(engine) as session:
+async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
+
+async def get_session():
+    async with async_session_maker() as session:
         yield session
 
