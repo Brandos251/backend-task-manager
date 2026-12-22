@@ -1,12 +1,12 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.schemas.auth import RegisterRequest
 from app.repositories import user as user_repository
 from app.core.security import hash_password, verify_password, create_access_token
 from app.models import User
 
-def register_user(session: Session, register_data: RegisterRequest):
-    existing_user = user_repository.get_user_by_email(session, register_data.email)
+async def register_user(session: AsyncSession, register_data: RegisterRequest):
+    existing_user = await user_repository.get_user_by_email(session, register_data.email)
 
     if existing_user is not None:
         return None
@@ -20,10 +20,10 @@ def register_user(session: Session, register_data: RegisterRequest):
         password_hash = hashed_password
     )
 
-    return user_repository.create_user(session, user)
+    return await user_repository.create_user(session, user)
 
-def authenticate_user(session: Session, email: str, password: str):
-    user = user_repository.get_user_by_email(session, email)
+async def authenticate_user(session: AsyncSession, email: str, password: str):
+    user = await user_repository.get_user_by_email(session, email)
 
     if user is None:
         return None

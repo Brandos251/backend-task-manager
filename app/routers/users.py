@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
 from app.schemas.user import UserResponse, UserUpdate
@@ -17,9 +17,9 @@ def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
 @router.patch('/me', response_model=UserResponse)
-def update_me(user_data: UserUpdate, session: Session = Depends(get_session), current_user: User = Depends(get_current_user)):
+async def update_me(user_data: UserUpdate, session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)):
     try:
-        user = user_service.update_user(session, current_user.id, user_data)
+        user = await user_service.update_user(session, current_user.id, user_data)
 
         if user is None:
             raise HTTPException(
@@ -30,16 +30,16 @@ def update_me(user_data: UserUpdate, session: Session = Depends(get_session), cu
         return user
 
     except IntegrityError:
-        session.rollback()
+        await session.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail='Во время обработки операции в БД произошла ошибка'
         )
     
 @router.delete('/me')
-def delete_me(session: Session = Depends(get_session), current_user: User = Depends(get_current_user)):
+async def delete_me(session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)):
     try:
-        deleted = user_service.delete_user(session, current_user.id)
+        deleted = await user_service.delete_user(session, current_user.id)
 
         if not deleted:
             raise HTTPException(
@@ -50,7 +50,7 @@ def delete_me(session: Session = Depends(get_session), current_user: User = Depe
         return {'message': 'The user has been deleted'}
 
     except IntegrityError:
-        session.rollback()
+        await session.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail='Во время обработки операции в БД произошла ошибка'

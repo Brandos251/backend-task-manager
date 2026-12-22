@@ -1,38 +1,51 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from sqlalchemy import select
 
 from app.models import User
 
-def get_users(session: Session):
+async def get_users(session: AsyncSession):
     stmt = select(User).order_by(User.id)
 
-    return session.scalars(stmt).all()
+    result = await session.scalars(stmt)
+
+    return result.all()
    
-def get_user(session: Session, user_id: int):
-    return session.get(User, user_id)
+async def get_user(session: AsyncSession, user_id: int):
+    return await session.get(User, user_id)
  
-def create_user(session: Session, user: User):
+async def create_user(session: AsyncSession, user: User):
     session.add(user)
-    session.commit()
-    session.refresh(user)
+
+    await session.commit()
+    await session.refresh(user)
 
     return user
 
-def update_user(session: Session, user: User, update_data: dict):
+async def update_user(session: AsyncSession, user: User, update_data: dict):
     for field, value in update_data.items():
         setattr(user, field, value)
 
-    session.commit()
-    session.refresh(user)
+    await session.commit()
+    await session.refresh(user)
 
     return user
 
-def delete_user(session: Session, user: User):
-    session.delete(user)
-    session.commit()
+async def delete_user(session: AsyncSession, user: User):
+    await session.delete(user)
+    await session.commit()
 
-def get_user_by_email(session: Session, email: str):
+async def get_user_by_email(session: AsyncSession, email: str):
     stmt = select(User).where(User.email == email)
 
-    return session.scalar(stmt)
+    return await session.scalar(stmt)
+
+async def get_user_with_projects(session: AsyncSession, user_id: int):
+    stmt = (
+        select(User)
+        .options(selectinload(User.projects))
+        .where(User.id == user_id)
+    )
+
+    return await session.scalar(stmt)
 
