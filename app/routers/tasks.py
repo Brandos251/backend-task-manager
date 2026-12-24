@@ -77,12 +77,21 @@ async def update_task(task_id: int, task_data: TaskUpdate, session: AsyncSession
 
 @router.delete('/{task_id}')
 async def delete_task(task_id: int, session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)):
-    deleted = await task_service.delete_task(session, task_id, current_user.id)
+    try:
+        deleted = await task_service.delete_task(session, task_id, current_user.id)
 
-    if not deleted:
+        if not deleted:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail='Задача не найдена'
+            )
+
+        return {'message': 'Task has been deleted'}
+
+    except IntegrityError:
+        await session.rollback()
+
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail='Задача не найдена'
+            status_code=status.HTTP_409_CONFLICT,
+            detail='Не удалось удалить задачу из-за ограничения целостности данных'
         )
-
-    return {'message': 'Task has been deleted'}
