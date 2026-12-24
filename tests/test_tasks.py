@@ -88,3 +88,8 @@ async def test_move_task_to_another_project(client, auth_headers, created_task):
 
     assert response.status_code == 200
     assert response.json()["project_id"] == project_id
+
+async def test_delete_task_with_comments(client, auth_headers, created_task, created_comment):
+    response = await client.delete(f"/db/tasks/{created_task['id']}", headers=auth_headers)
+
+    assert response.status_code == 409

@@ -15,7 +15,11 @@ async def lifespan(app: FastAPI):
     await engine.dispose()
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(
+    title='Backend Task Manager',
+    version='2.0.0',
+    lifespan=lifespan
+)
 
 app.include_router(tasks.router)
 app.include_router(projects.router)
