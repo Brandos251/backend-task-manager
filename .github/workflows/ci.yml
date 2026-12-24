@@ -1,0 +1,79 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: backend_task_manager_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_password
+
+        ports:
+          - "5432:5432"
+
+        options: >-
+          --health-cmd "pg_isready -U postgres -d backend_task_manager_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:alpine
+
+        ports:
+          - "6380:6379"
+
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DB_HOST: "127.0.0.1"
+      DB_PORT: "5432"
+      DB_NAME: backend_task_manager
+      DB_USER: postgres
+      DB_PASSWORD: ci_test_password
+
+      TEST_DB_NAME: backend_task_manager_test
+
+      JWT_SECRET_KEY: ci-only-jwt-secret-not-for-production-2026
+
+      REDIS_URL: "redis://127.0.0.1:6379/0"
+      TEST_REDIS_URL: "redis://127.0.0.1:6380/0"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -v
